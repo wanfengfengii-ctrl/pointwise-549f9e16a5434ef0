@@ -1,6 +1,7 @@
 from binding.pages import accept_page, get_accepted_page
 from binding.receipts import find_receipt, save_receipt
-from edition.jobs import get_job_page
+from binding.wet import collect_wet
+from edition.jobs import get_job_page, is_pulpable
 from paper.trays import get_scanned_sheet
 from press.orders import find_landing_by_mark
 
@@ -10,6 +11,11 @@ def collect_sheet(workspace, job_id, sheet_id):
         raise ValueError('invalid_job_id')
     if not isinstance(sheet_id, str) or not sheet_id.strip():
         raise ValueError('invalid_sheet_id')
+    with workspace.open('edition') as edition:
+        wet_mode = is_pulpable(edition, job_id)
+    if wet_mode:
+        return collect_wet(workspace, job_id, sheet_id)
+
     with workspace.open('binding', write=True) as connection:
         replay = find_receipt(connection, job_id, sheet_id)
         if replay is not None:

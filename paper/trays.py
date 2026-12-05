@@ -41,6 +41,10 @@ def get_scanned_sheet(connection, sheet_id):
     return dict(row) if row is not None else None
 
 
+def remove_sheet(connection, sheet_id):
+    connection.execute('DELETE FROM tray_sheets WHERE sheet_id = ?', (sheet_id,))
+
+
 def clip_in_tray(connection, clip):
     return connection.execute('SELECT 1 FROM tray_sheets WHERE clip = ?', (clip,)).fetchone() is not None
 

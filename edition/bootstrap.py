@@ -11,6 +11,7 @@ from paper.feed import initialize_feed
 from paper.impressions import initialize_impressions
 from paper.jams import initialize_jams
 from paper.trays import initialize_trays
+from paper.wetting import initialize_wetting
 from press.orders import initialize_orders
 from release.records import initialize_books
 
@@ -68,6 +69,7 @@ def initialize_workspace(directory):
         initialize_trays(connection)
         initialize_impressions(connection)
         initialize_jams(connection)
+        initialize_wetting(connection)
     with workspace.open('binding', write=True) as connection:
         initialize_pages(connection)
         initialize_receipts(connection)

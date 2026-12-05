@@ -5,7 +5,7 @@ from edition.revisions import get_revision, save_revision
 def handle_publish(workspace, payload):
     with workspace.open('edition', write=True) as connection:
         job = publish_job(connection, payload.get('job_id'), payload.get('revision_id'),
-                          payload.get('pages'))
+                          payload.get('pages'), payload.get('pulpable'))
     return 201, {'status': 'published', **job}
 
 

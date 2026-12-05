@@ -10,9 +10,13 @@ def initialize_jobs(connection):
     connection.execute('''
         CREATE TABLE IF NOT EXISTS jobs (
             job_id TEXT PRIMARY KEY,
-            edition_id TEXT NOT NULL UNIQUE REFERENCES editions(edition_id)
+            edition_id TEXT NOT NULL UNIQUE REFERENCES editions(edition_id),
+            pulpable INTEGER NOT NULL DEFAULT 0
         ) WITHOUT ROWID
     ''')
+    columns = {row['name'] for row in connection.execute('PRAGMA table_info(jobs)')}
+    if 'pulpable' not in columns:
+        connection.execute('ALTER TABLE jobs ADD COLUMN pulpable INTEGER NOT NULL DEFAULT 0')
     connection.execute('''
         CREATE TABLE IF NOT EXISTS job_pages (
             job_id TEXT NOT NULL REFERENCES jobs(job_id),
@@ -24,16 +28,19 @@ def initialize_jobs(connection):
     ''')
 
 
-def publish_job(connection, job_id, revision_id, pages):
+def publish_job(connection, job_id, revision_id, pages, pulpable=None):
     if not isinstance(job_id, str) or not job_id.strip():
         raise ValueError('invalid_job_id')
     if not isinstance(revision_id, str) or not revision_id.strip():
         raise ValueError('invalid_revision_id')
+    if pulpable is not None and not isinstance(pulpable, bool):
+        raise ValueError('invalid_pulpable')
     positions = assign_page_positions(pages)
     if connection.execute('SELECT 1 FROM jobs WHERE job_id = ?', (job_id,)).fetchone():
         raise JobConflict('job_already_exists')
     edition_id = freeze_revision(connection, revision_id, f'edition-{job_id}')
-    connection.execute('INSERT INTO jobs VALUES (?, ?)', (job_id, edition_id))
+    connection.execute('INSERT INTO jobs VALUES (?, ?, ?)',
+                       (job_id, edition_id, 1 if pulpable else 0))
     connection.executemany('''
         INSERT INTO job_pages (job_id, position, body, body_sha256)
         VALUES (?, ?, ?, ?)
@@ -53,6 +60,14 @@ def get_job(connection, job_id):
         WHERE job_id = ? ORDER BY position
     ''', (job_id,))
     return {**dict(header), 'pages': [dict(page) for page in pages]}
+
+
+def is_pulpable(connection, job_id):
+    row = connection.execute(
+        'SELECT pulpable FROM jobs WHERE job_id = ?', (job_id,)).fetchone()
+    if row is None:
+        raise KeyError('unknown_job')
+    return bool(row['pulpable'])
 
 
 def get_job_page(connection, job_id, position):

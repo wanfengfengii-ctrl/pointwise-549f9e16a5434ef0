@@ -12,6 +12,7 @@ from paper.device import LandingReplyLost, PaperControls
 from paper.http import handle_recover, handle_scan
 from press.http import handle_print
 from press.orders import RequestConflict
+from press.pulp_http import handle_pulp
 from release.issue import issue_book
 from release.lookup import read_book
 
@@ -38,6 +39,7 @@ def make_server(directory, port=0, controls=None):
         '/print': partial(handle_print, workspace, controls),
         '/recover': partial(handle_recover, workspace, controls),
         '/collect': partial(handle_collect, workspace),
+        '/pulp': partial(handle_pulp, workspace),
         '/issue': partial(handle_issue, workspace),
     }
     get = {
